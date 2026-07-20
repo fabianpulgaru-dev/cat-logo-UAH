@@ -1,0 +1,282 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Catálogo Interactivo de Talleres — LEA+ / GESTI-ON / MATEHACK</title>
+  <style>
+    :root{
+      /* === Paleta base (reemplazar por paleta UAH exacta si la tienes) === */
+      --uah-azul:#003865;    /* TODO: reemplazar por azul institucional exacto */
+      --uah-verde:#2f6b3f;   /* TODO: verde institucional */
+      --uah-gris:#4b5563;
+      --bg:#f1f5f9;          /* fondo claro accesible */
+      --surface:#ffffff;     /* página de cada taller */
+      --ink:#0f172a;         /* texto principal */
+      --muted:#475569;       /* texto secundario */
+      --border:#cbd5e1;      /* borde accesible */
+      --brand:var(--uah-azul);     /* botón/links */
+      --brand-700:#022745;   /* hover aproximado */
+      --ok:#1a7f4b;          /* CTA en sintonía con verde UAH */
+      --ok-700:#135a36;      /* hover */
+      --blue-50:#eff6ff;     /* fondos suaves */
+      --blue-100:#dbeafe;
+      --green-50:#ecfdf5;
+      --green-100:#d1fae5;
+      --radius:14px;
+      --shadow:0 10px 24px rgba(2,6,23,.08);
+    }
+    *{box-sizing:border-box}
+    html{scroll-behavior:smooth}
+    body{margin:0;font-family:system-ui,-apple-system,Segoe UI,Roboto,Ubuntu,Inter,Helvetica,Arial,sans-serif;line-height:1.65;background:var(--bg);color:var(--ink)}
+    .app{max-width:980px;margin:auto;padding:28px}
+
+    header{text-align:center;margin-bottom:18px}
+    .title{font-weight:800;font-size:clamp(1.6rem,2.6vw,2.2rem);margin:0}
+    .subtitle{margin:8px 0 0;color:var(--muted)}
+
+    /* Índice (Tabla de contenidos) */
+    nav.toc{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);box-shadow:var(--shadow);padding:18px;margin:18px 0 28px}
+    .toc h2{margin:0 0 10px;font-size:1.1rem}
+    .toc .group{margin:8px 0 0}
+    .toc details{border-top:1px dashed var(--border);padding-top:8px;margin-top:8px}
+    .toc summary{cursor:pointer;font-weight:700;color:#111827}
+    .toc ul{margin:6px 0 0 18px;padding:0}
+    .toc a{color:#0c4a6e;text-decoration:none}
+    .toc a:focus, .toc a:hover{text-decoration:underline}
+
+    /* Página por taller — NUEVO DISEÑO */
+    .page{background:var(--surface);border:1px solid var(--border);border-radius:22px;box-shadow:var(--shadow);padding:32px;margin:0 0 36px}
+    .overline{display:inline-block;background:#e2e8f0;color:#0c4a6e;font-weight:700;letter-spacing:.4px;text-transform:uppercase;border-radius:999px;padding:8px 12px;margin:0 0 12px;font-size:.8rem}
+    .page h2{margin:6px 0 8px;font-size:clamp(1.4rem,2.4vw,2rem)}
+    .kicker{color:#64748b;font-weight:800;letter-spacing:.16em;text-transform:uppercase;margin:0 0 10px;font-size:.82rem}
+    .lead{color:#1f2937;margin:0 0 18px;max-width:75ch}
+
+    .two-col{display:grid;gap:16px}
+    @media(min-width:860px){.two-col{grid-template-columns:1fr 1fr}}
+
+    .panel{border:1px solid var(--border);border-radius:18px;padding:18px 20px;position:relative}
+    .panel h3{margin:0 0 8px;font-size:1.05rem;display:flex;align-items:center;gap:8px}
+    .panel ul{margin:6px 0 0 22px}
+
+    .panel.info{background:var(--blue-50);border-color:var(--blue-100)}
+    .panel.success{background:var(--green-50);border-color:var(--green-100)}
+
+    .btn{display:inline-block;margin-top:22px;background:var(--ok);color:#fff;border-radius:999px;padding:12px 22px;font-size:1rem;text-decoration:none;border:0;box-shadow:0 8px 16px rgba(22,163,74,.2)}
+    .btn:hover{background:var(--ok-700)}
+
+    .meta{color:var(--muted);font-size:.95rem;margin-bottom:6px}
+    .anchor{position:relative;top:-72px}
+
+    /* Iconos inline */
+    .icon{width:20px;height:20px;display:inline-block}
+
+    /* Botón volver arriba */
+    #toTop{position:fixed;right:18px;bottom:18px;opacity:0;pointer-events:none;transform:translateY(8px);transition:.2s;background:#0f172a;color:#fff;border-radius:999px;padding:10px 14px;border:none;box-shadow:0 10px 20px rgba(0,0,0,.15)}
+    #toTop.show{opacity:1;pointer-events:auto;transform:none}
+
+    /* Modo impresión */
+    @media print{
+      nav.toc, #toTop, .filters{display:none !important}
+      .page{page-break-inside:avoid}
+      .page + .page{page-break-before:always}
+      a.btn{border:1px solid #0f172a;color:#0f172a;background:transparent}
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <header>
+  <div style="display:flex;justify-content:flex-end;gap:10px;margin-bottom:8px;">
+    <button id="printCatalog" style="background:#0f172a;color:#fff;border:none;border-radius:10px;padding:8px 12px;cursor:pointer;">🖨️ Imprimir Catálogo</button>
+  </div>
+      <img src="data:image/png;base64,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" alt="Logo UAH Trayectorias" style="height:70px; margin-bottom:16px; display:block; margin-left:auto; margin-right:auto;">
+  <h1 class="title">Catálogo de Talleres de Apoyo al Aprendizaje</h1>
+<p class="intro" style="max-width:75ch;margin:12px auto 20px;color:#334155;line-height:1.6;text-align:justify;">Este catálogo reúne la oferta de 22 talleres diseñados por la Unidad de Trayectoria Estudiantil para acompañar a los y las estudiantes en el desarrollo de sus trayectorias académicas. Las sesiones están organizadas en tres programas LEA+, GESTI-ON y MATEHACK y abordan desde habilidades de lectura y escritura académica, estrategias de gestión del estudio, hasta contenidos fundamentales de matemática. Cada taller presenta las necesidades que busca resolver y los aprendizajes que los estudiantes alcanzarán.</p>
+
+      <p class="subtitle">22 sesiones agrupadas por programa: <strong>LEA+</strong>, <strong>GESTI-ON</strong> y <strong>MATEHACK</strong>. Cada página corresponde a un taller. Usa el índice para navegar, filtra por programa y ocupa “Volver arriba”.</p>
+      <div class="filters" style="margin-top:14px; display:flex; gap:10px; justify-content:center; flex-wrap:wrap">
+        <label style="display:flex; align-items:center; gap:8px; background:var(--surface); border:1px solid var(--border); padding:8px 12px; border-radius:10px;">
+          <span style="font-weight:600;color:#334155">Programa</span>
+          <select id="progFilter" style="border:1px solid var(--border); border-radius:8px; padding:6px 10px; background:#fff;">
+            <option value="ALL">Todos</option>
+            <option value="LEA+">LEA+</option>
+            <option value="GESTI-ON">GESTI-ON</option>
+            <option value="MATEHACK">MATEHACK</option>
+          </select>
+        </label>
+      </div>
+    </header>
+
+    <!-- Tabla de contenidos -->
+    <nav class="toc" aria-label="Tabla de contenidos">
+      <h2>Índice de talleres</h2>
+      <div id="toc-body"></div>
+    </nav>
+
+    <main id="catalogo" aria-live="polite"></main>
+  </div>
+
+  <button id="toTop" aria-label="Volver arriba">↑ Arriba</button>
+
+  <script>
+    // ===== Dataset completo (22 talleres) =====
+    const DATA = [
+      // LEA+ Lectura
+      {id:1, programa:"LEA+", modulo:"Lectura", titulo:"¿Sueles leer sin un objetivo claro? Definamos un qué, cómo, para qué de la lectura académica", presentacion:"Muchos estudiantes leen sin tener un propósito definido, lo que genera lecturas superficiales o repetitivas. Este taller los guía a establecer objetivos claros para transformar la lectura en una práctica consciente y estratégica.", necesidades:["Leer sin un objetivo claro, lo que lleva a una comprensión superficial o a la relectura constante.", "Dificultad para formular propósitos de lectura específicos que guíen la comprensión y favorezcan la autonomía."], aprendizaje:["Comprender la importancia de leer con un propósito definido y cómo este impacta en la retención.", "Desarrollar la capacidad de planificar la lectura (qué, cómo y para qué) para una comprensión más profunda y autónoma."]},
+      {id:2, programa:"LEA+", modulo:"Lectura", titulo:"¿Cómo me acerco a textos densos? Aplica estrategias activas de pre-lectura y lectura exploratoria", presentacion:"Enfrentar textos largos suele provocar ansiedad o bloqueo. Este taller entrega herramientas de pre-lectura y exploración inicial que permiten reconocer la estructura de un texto y reducir la dificultad al abordarlo.", necesidades:["Ansiedad o bloqueo al enfrentar textos largos, densos o complejos.", "Dificultad para extraer rápidamente las ideas principales o contextualizar el texto antes de la lectura detallada."], aprendizaje:["Aplicar estrategias de pre-lectura (activación de conocimientos previos) para preparar la mente antes de empezar.", "Utilizar la lectura exploratoria (análisis estructural) en textos densos para identificar la arquitectura del texto y sus puntos clave."]},
+      {id:3, programa:"LEA+", modulo:"Lectura", titulo:"¿Cómo extraigo las ideas centrales? Usa la técnica del resumen, paráfrasis y toma de apuntes efectivos", presentacion:"Diferenciar entre ideas principales y secundarias es un desafío frecuente en la universidad. Este taller propone métodos prácticos como la paráfrasis, el resumen y la toma de apuntes para organizar mejor la información.", necesidades:["Dificultad para diferenciar ideas clave de detalles o ejemplos irrelevantes.", "Ineficacia en la toma de apuntes que no permite recuperar la información de forma clara al momento de estudiar."], aprendizaje:["Utilizar técnicas de registro de información efectivas (resumen, paráfrasis, apuntes Cornell o mapas).", "Extraer y diferenciar jerárquicamente ideas centrales, secundarias y ejemplos para un estudio más focalizado."]},
+      {id:4, programa:"LEA+", modulo:"Lectura", titulo:"¿Cómo se lee críticamente? Distingue hechos, opiniones, sesgos e intención del autor", presentacion:"Muchos estudiantes se quedan solo con los datos superficiales de un texto. Este taller promueve la lectura crítica, enseñando a distinguir hechos de opiniones, reconocer sesgos y evaluar la validez de los argumentos.", necesidades:["Desarrollar la capacidad de cuestionar la información y no quedarse solo con el dato superficial.", "Dificultad para identificar el sesgo, la postura del autor y evaluar la solidez de las evidencias."], aprendizaje:["Aplicar una lectura analítica para distinguir hechos de opiniones y evaluar la solidez de las evidencias.", "Identificar la postura o intención del autor y reconocer posibles sesgos en el texto."]},
+      // LEA+ Escritura
+      {id:5, programa:"LEA+", modulo:"Escritura", titulo:"¿Te cuesta pasar de lo que lees a lo que escribes? Construyamos un puente entre la lectura y la escritura académica", presentacion:"Muchos estudiantes experimentan bloqueo al momento de escribir, sin saber cómo transformar lo leído en producción propia. Este taller ofrece herramientas para organizar insumos de lectura en esquemas útiles para la escritura.", necesidades:["Bloqueo al inicio de la escritura o problemas para transformar las ideas extraídas de múltiples lecturas en un borrador coherente.", "Necesidad de herramientas para organizar y sintetizar el material de lectura antes de empezar a redactar."], aprendizaje:["Organizar ideas de múltiples lecturas académicas de forma práctica y visual.", "Transformar apuntes y resúmenes en insumos claros y útiles (esquemas, organizadores) que faciliten la redacción de tareas académicas."]},
+      {id:6, programa:"LEA+", modulo:"Escritura", titulo:"Estructura Ganadora: Introducción, Desarrollo y Conclusión para ensayos e informes", presentacion:"Entender cómo se organizan los textos académicos es clave para escribir con claridad. Este taller guía a los estudiantes en el uso de estructuras lógicas (introducción, desarrollo y conclusión) en sus trabajos universitarios.", necesidades:["Entender y aplicar la estructura lógica requerida en la universidad (Introducción, Desarrollo, Conclusión).", "Asegurar que el desarrollo sea coherente con la tesis presentada y que el cierre sea riguroso."], aprendizaje:["Diseñar la estructura de ensayos, informes y reseñas académicas.", "Asegurar que la argumentación sea clara y fluida y que cada sección cumpla su función específica (ej. tesis en la introducción, evidencia en el desarrollo)."]},
+      {id:7, programa:"LEA+", modulo:"Escritura", titulo:"Revisión y Edición: Pule tu texto como un profesional", presentacion:"La revisión suele limitarse a la ortografía, dejando de lado la calidad argumentativa. Este taller promueve la autocorrección integral, enseñando a evaluar claridad, cohesión y precisión en los textos.", necesidades:["Limitar la revisión a la ortografía y puntuación, sin mirar el fondo del argumento.", "Necesidad de aplicar criterios para mejorar la claridad, la cohesión y la precisión gramatical en el nivel universitario."], aprendizaje:["Aplicar criterios de revisión crítica para evaluar la calidad, el estilo y la cohesión de un texto.", "Transformar un borrador en un trabajo de calidad universitaria mediante la edición enfocada en la claridad y la precisión."]},
+      {id:8, programa:"LEA+", modulo:"Escritura", titulo:"¿Cómo construyo un argumento sólido? Uso ético de la información, citas y referencias", presentacion:"Muchos estudiantes sienten inseguridad al citar o temen caer en plagio. Este taller enseña a construir argumentos propios basados en evidencia y a usar la citación y referencias de manera ética y rigurosa.", necesidades:["Dificultad para construir una argumentación propia y fundamentada en fuentes.", "Inseguridad o errores en la citación y referenciación de fuentes, exponiéndose a problemas de plagio."], aprendizaje:["Desarrollar una argumentación sólida y fundamentada en la evidencia.", "Aplicar las normas de citación y referenciación para integrar adecuadamente fuentes académicas y evitar el plagio."]},
+      // GESTI-ON
+      {id:9, programa:"GESTI-ON", modulo:"Gestión y Estrategia", titulo:"¿Cómo gestionar la carga académica? Planifica tu tiempo y establece prioridades sin procrastinar", presentacion:"La vida universitaria exige manejar múltiples tareas y evaluaciones a la vez. Este taller entrega estrategias de organización y planificación para gestionar la carga académica y reducir el estrés.", necesidades:["Identificar y organizar la distribución y características de las evaluaciones y tareas a lo largo del semestre.", "Establecer criterios para priorizar qué actividades académicas requieren mayor atención.", "Aprender a coordinar y equilibrar los tiempos de estudio con la vida personal."], aprendizaje:["Planificar estratégicamente el semestre, identificando hitos, evaluaciones y la carga de cada asignatura.", "Utilizar herramientas de gestión del tiempo para crear planes de estudio realistas y sostenibles.", "Seleccionar estrategias de constancia y motivación que te ayuden a reducir el estrés académico."]},
+      {id:10, programa:"GESTI-ON", modulo:"Gestión y Estrategia", titulo:"¿Qué estrategia uso para cada evaluación? Identifica y selecciona técnicas de estudio efectivas", presentacion:"Usar siempre la misma forma de estudio no es suficiente en la universidad. Este taller ayuda a identificar y aplicar estrategias de aprendizaje distintas según el tipo de evaluación.", necesidades:["Uso de una única estrategia de estudio ineficiente para todos los tipos de evaluaciones.", "Desconocimiento de estrategias específicas para evaluaciones de desarrollo, casos prácticos o exámenes orales."], aprendizaje:["Identificar y categorizar las principales estrategias de estudio según su propósito (ej. memorización vs. análisis).", "Seleccionar estrategias de estudio pertinentes a distintos tipos de evaluaciones universitarias, justificando la elección en función de criterios de eficiencia."]},
+      // MATEHACK Números
+      {id:11, programa:"MATEHACK", modulo:"Números", titulo:"¿Con cuál me quedo? Convierte y calcula con fracciones y decimales", presentacion:"La confusión entre fracciones y decimales es un problema común en los cursos iniciales. Este taller enseña a comprender sus equivalencias y a resolver operaciones de manera ordenada y precisa.", necesidades:["Inseguridad en la aplicación de la jerarquía de operaciones y la conversión entre formatos (fracción/decimal).", "Errores al operar con fracciones y decimales simultáneamente en un mismo ejercicio."], aprendizaje:["Realizar operaciones con fracciones y decimales, comprendiendo sus equivalencias.", "Aplicar procedimientos para resolver cálculos de manera ordenada y precisa, respetando la jerarquía de operaciones."]},
+      {id:12, programa:"MATEHACK", modulo:"Números", titulo:"¿En qué se parecen? Usa potencias y raíces en operaciones complejas", presentacion:"Las potencias y raíces suelen generar confusión, especialmente con exponentes negativos o fraccionarios. Este taller explica sus propiedades y su aplicación en expresiones más complejas.", necesidades:["Errores frecuentes al aplicar propiedades de potencias y raíces.", "Confusión en el manejo de exponentes negativos o fraccionarios y uso incorrecto de la jerarquía de operaciones."], aprendizaje:["Aplicar las propiedades de potencias y raíces para simplificar expresiones.", "Resolver cálculos, evitando errores comunes de signo y de jerarquía de operaciones en expresiones complejas."]},
+      {id:13, programa:"MATEHACK", modulo:"Números", titulo:"¿Qué son Ln y Log? Interpreta y usa los logaritmos", presentacion:"El concepto de logaritmo suele ser abstracto para muchos estudiantes. En este taller se presenta su definición como operación inversa de la potencia y se ejercita su uso en ecuaciones y simplificaciones.", necesidades:["Confusión sobre el significado de los logaritmos (especialmente el logaritmo natural, Ln).", "Dificultad para aplicar sus propiedades básicas en la resolución de ecuaciones o la simplificación de expresiones."], aprendizaje:["Comprender la definición de logaritmo como operación inversa de la potencia.", "Aplicar las propiedades básicas de los logaritmos para resolver ecuaciones y simplificar expresiones."]},
+      // MATEHACK Ecuaciones
+      {id:14, programa:"MATEHACK", modulo:"Ecuaciones", titulo:"¿Cómo encontrar la x? Resuelve ecuaciones de primer grado de forma ordenada", presentacion:"Resolver ecuaciones lineales puede parecer sencillo, pero muchos estudiantes cometen errores por falta de orden. Este taller promueve estrategias claras y el uso de la verificación del resultado.", necesidades:["Inconsistencia o errores en los pasos de resolución de ecuaciones.", "Olvido de la verificación de la solución o uso de procedimientos desordenados."], aprendizaje:["Resolver ecuaciones lineales de una variable de manera eficiente y ordenada.", "Utilizar la metacognición y la verificación para asegurar la exactitud de las soluciones encontradas."]},
+      {id:15, programa:"MATEHACK", modulo:"Ecuaciones", titulo:"¿Fórmula o factorización? Resuelve ecuaciones cuadráticas sin omitir soluciones", presentacion:"Las ecuaciones cuadráticas suelen resolverse de manera incompleta al olvidar alguna solución. Este taller enseña a comparar y aplicar factorización y la fórmula general para cubrir todos los casos.", necesidades:["Dificultad para identificar el método de resolución más adecuado (fórmula vs. factorización).", "Tendencia a olvidar que las ecuaciones cuadráticas tienen, generalmente, dos soluciones."], aprendizaje:["Usar factorización o fórmula general para encontrar las dos soluciones de ecuaciones cuadráticas.", "Aplicar la propiedad distributiva para vincular la factorización con la resolución."]},
+      {id:16, programa:"MATEHACK", modulo:"Ecuaciones", titulo:"¿Cuál método utilizar? Resuelve sistemas lineales 2×2 eficientemente", presentacion:"En sistemas de ecuaciones es común invertir tiempo en métodos poco prácticos. Este taller presenta distintas estrategias (sustitución, igualación, reducción) para elegir la más adecuada y rápida en cada caso.", necesidades:["Desconocimiento de los distintos métodos o dificultad para elegir el más rápido y directo.", "Gasto innecesario de tiempo en las evaluaciones por usar un método sub-óptimo."], aprendizaje:["Dominar los distintos métodos de resolución de sistemas de ecuaciones lineales 2×2.", "Elegir el método más eficiente según el sistema de ecuaciones dado, mejorando la velocidad de resolución."]},
+      // MATEHACK Geometría
+      {id:17, programa:"MATEHACK", modulo:"Geometría Elemental", titulo:"¿Qué puedo hacer con Pitágoras? Usa el teorema para el cálculo de distancias y lados", presentacion:"El Teorema de Pitágoras suele quedarse como un conocimiento aislado. Este taller muestra su utilidad tanto en geometría como en el cálculo de distancias en el plano cartesiano.", necesidades:["Limitación en la aplicación del teorema solo al contexto geométrico, sin verlo como una herramienta de cálculo de distancias en coordenadas.", "Confusión al aplicar la fórmula de distancia entre dos puntos."], aprendizaje:["Aplicar el Teorema de Pitágoras para calcular longitudes de lados y la distancia entre dos puntos en el plano.", "Interpretar la pendiente y el coeficiente de posición en el contexto geométrico."]},
+      {id:18, programa:"MATEHACK", modulo:"Geometría Elemental", titulo:"¿Cómo se relacionan los lados y ángulos? Resuelve triángulos rectángulos con trigonometría", presentacion:"Las razones trigonométricas son un punto de tropiezo frecuente. En este taller se enseña a identificar y usar correctamente seno, coseno y tangente para resolver triángulos rectángulos.", necesidades:["Confusión en qué razón trigonométrica utilizar según los lados y ángulos dados (cateto opuesto, adyacente, hipotenusa).", "Dificultad para resolver problemas donde solo se conocen algunos datos del triángulo."], aprendizaje:["Aplicar las razones trigonométricas elementales en triángulos rectángulos (SOH-CAH-TOA).", "Calcular ángulos y longitudes de lados desconocidos en triángulos que contienen un ángulo recto."]},
+      {id:19, programa:"MATEHACK", modulo:"Geometría Elemental", titulo:"¿Y si no es recto? Aplica seno y coseno para resolver triángulos no rectángulos", presentacion:"Limitarse a los triángulos rectángulos deja fuera una gran variedad de problemas. Este taller incorpora los teoremas del seno y del coseno para abordar triángulos oblicuángulos.", necesidades:["Limitación a la trigonometría básica (solo triángulos rectángulos).", "Incertidumbre sobre cómo abordar la resolución de cualquier otro tipo de triángulo (oblicuángulos)."], aprendizaje:["Resolver triángulos no rectángulos (oblicuángulos) utilizando el Teorema del Seno y el Teorema del Coseno.", "Aplicar estas herramientas a la resolución de problemas matemáticos y realistas."]},
+      // MATEHACK Estadística
+      {id:20, programa:"MATEHACK", modulo:"Estadística Descriptiva", titulo:"¿Son algo más que un número? Interpreta media, mediana y moda", presentacion:"Calcular promedios no siempre asegura comprender los datos. Este taller invita a diferenciar media, mediana y moda, y a aplicarlas de forma crítica según el contexto.", necesidades:["Saber calcular las medidas de tendencia central, pero no comprender su significado ni su diferencia.", "Dificultad para saber cuándo es más apropiado usar la mediana o la media (ej. con valores extremos)."], aprendizaje:["Calcular e interpretar la media, mediana y moda en conjuntos de datos.", "Utilizar cada medida de tendencia central según el contexto del conjunto de datos real."]},
+      {id:21, programa:"MATEHACK", modulo:"Estadística Descriptiva", titulo:"¿Es suficiente el promedio? Agrega rigor con la desviación estándar", presentacion:"Confiar solo en el promedio puede ocultar variaciones importantes. Este taller explica medidas de dispersión como la desviación estándar y su rol en el análisis de datos.", necesidades:["Necesitar herramientas para evaluar la variabilidad y confiabilidad de un conjunto de datos (desviación estándar, rango).", "Dificultad para vincular la dispersión con el rigor del análisis estadístico."], aprendizaje:["Calcular e interpretar medidas de dispersión (rango, varianza y desviación estándar).", "Utilizar las medidas de dispersión para analizar la variabilidad de los datos y la calidad del promedio."]},
+      {id:22, programa:"MATEHACK", modulo:"Estadística Descriptiva", titulo:"¿Será cierto? Analiza gráficos estadísticos y extrae conclusiones críticas", presentacion:"Los gráficos pueden ocultar o exagerar información. Este taller ejercita la lectura crítica de diferentes representaciones para detectar patrones, tendencias y posibles manipulaciones.", necesidades:["Dificultad para analizar críticamente representaciones visuales, reconociendo posibles sesgos o manipulaciones.", "Necesidad de identificar los patrones o tendencias relevantes presentados en diversos tipos de gráficos."], aprendizaje:["Interpretar y analizar información presentada en distintos tipos de gráficos estadísticos (barras, torta, líneas, etc.).", "Reconocer patrones, tendencias, y posibles sesgos o manipulaciones en la representación gráfica de datos."]}
+    ];
+
+    function sectionHTML(title, content){
+      return `<div class="section"><label style="display:block;font-size:.9rem;font-weight:700;color:#1e293b;margin:0 0 6px">${title}</label>${content}</div>`;
+    }
+
+    function pageHTML(d){
+      const necesidades = `<ul>${d.necesidades.map(x=>`<li>${x}</li>`).join('')}</ul>`;
+      const aprendizajes = `<ul>${d.aprendizaje.map(x=>`<li>${x}</li>`).join('')}</ul>`;
+      const over = `${d.modulo}`;
+      return `
+        <span id="f-${d.id}" class="anchor" aria-hidden="true"></span>
+        <section class="page" role="article" aria-labelledby="h-${d.id}">
+          <div class="overline">${over}</div>
+          <h2 id="h-${d.id}">${d.titulo}</h2>
+          <div class="kicker">${d.programa === 'LEA+' ? 'Habilidades académicas clave' : d.programa === 'GESTI-ON' ? 'Gestión y estrategia' : 'Habilidades matemáticas'}</div>
+          <p class="lead">${d.presentacion}</p>
+
+          <div class="two-col">
+            <div class="panel info">
+              <h3>
+                <svg class="icon" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16" stroke="#2563eb" stroke-width="2" stroke-linecap="round"/></svg>
+                Necesidades de los Estudiantes
+              </h3>
+              ${sectionHTML('', necesidades)}
+            </div>
+            <div class="panel success">
+              <h3>
+                <svg class="icon" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><path d="M20 6L9 17l-5-5" stroke="#15803d" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                Ver Aprendizajes Esperados
+              </h3>
+              ${sectionHTML('', aprendizajes)}
+            </div>
+          </div>
+
+          <a class="btn" href="https://apoyostrayectoria.site.agendapro.com/cl/sucursal/9084" target="_blank" target="_blank">Solicitar este Taller</a>
+        </section>`;
+    }
+
+    // Filtro por programa
+    const progFilter = document.getElementById('progFilter');
+    let currentProgram = 'ALL';
+
+    function filteredData(){
+      return currentProgram==='ALL' ? DATA : DATA.filter(d=>d.programa===currentProgram);
+    }
+
+    function renderCatalog(){
+      const cont = document.getElementById('catalogo');
+      cont.innerHTML = filteredData().map(pageHTML).join('');
+    }
+
+    function renderTOC(){
+      const wrap = document.getElementById('toc-body');
+      const DATA_VIEW = filteredData();
+      const byProg = DATA_VIEW.reduce((acc, d)=>{(acc[d.programa] ||= []).push(d); return acc;}, {});
+      wrap.innerHTML = '';
+      Object.entries(byProg).forEach(([prog, items])=>{
+        const byMod = items.reduce((a, d)=>{(a[d.modulo] ||= []).push(d); return a;}, {});
+        const div = document.createElement('div');
+        div.className = 'group';
+        div.innerHTML = `<details><summary>${prog}</summary></details>`;
+        const det = div.querySelector('details');
+        Object.entries(byMod).forEach(([mod, arr])=>{
+          const ul = document.createElement('ul');
+          const label = document.createElement('div');
+          label.style.margin = '6px 0 2px';
+          label.style.fontWeight = '600';
+          label.style.color = '#1f2937';
+          label.textContent = 'Módulo: ' + mod;
+          det.appendChild(label);
+          arr.forEach(d=>{
+            const li = document.createElement('li');
+            li.innerHTML = `<a href="#f-${d.id}">${d.titulo}</a>`;
+            ul.appendChild(li);
+          });
+          det.appendChild(ul);
+        });
+        wrap.appendChild(div);
+      });
+    }
+
+    // Google Form — configuración
+    // Si tienes UN solo formulario para todos, pega la URL en SINGLE_FORM_URL
+    // y especifica el parámetro de entrada donde quieras autocompletar el nombre del taller.
+    const SINGLE_FORM_URL = '';// ej: 'https://docs.google.com/forms/d/e/.../viewform'
+    const SINGLE_FORM_FIELD = '';// ej: 'entry.1234567890'
+
+    function applyFormLinks(){
+      document.querySelectorAll('[data-form-url]').forEach(btn=>{
+        const section = btn.closest('.page');
+        const title = section.querySelector('h2').textContent;
+        const specific = btn.getAttribute('data-form-url');
+        if(specific){ btn.href = specific; return; }
+        if(SINGLE_FORM_URL && SINGLE_FORM_FIELD){
+          const url = new URL(SINGLE_FORM_URL);
+          url.searchParams.set(SINGLE_FORM_FIELD, title);
+          btn.href = url.toString();
+        } else {
+          btn.href = '#';
+          btn.title = 'Agrega la URL del formulario en el código (SINGLE_FORM_URL)';
+        }
+      });
+    }
+
+    // Volver arriba visible al hacer scroll
+    const toTop = document.getElementById('toTop');
+    window.addEventListener('scroll', ()=>{
+      if(window.scrollY > 400) toTop.classList.add('show'); else toTop.classList.remove('show');
+    });
+    toTop.addEventListener('click', ()=>window.scrollTo({top:0, behavior:'smooth'}));
+
+    // Eventos
+    progFilter.addEventListener('change', ()=>{
+      currentProgram = progFilter.value;
+      renderCatalog();
+      renderTOC();
+      applyFormLinks();
+      window.scrollTo({top:0, behavior:'smooth'});
+    });
+
+    // Inicializar
+    renderCatalog();
+    renderTOC();
+    applyFormLinks();
+  document.getElementById('printCatalog')?.addEventListener('click', ()=>window.print());
+  </script>
+</body>
+</html>
